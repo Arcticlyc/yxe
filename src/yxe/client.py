@@ -45,8 +45,7 @@ class YXE:
     def __init__(self, token=""):
         self.token = token
         self.session = requests.Session()
-
-        self.member: Optional[Member] = None
+        self._member: Optional[Member] = None
 
     @property
     def token(self):
@@ -55,17 +54,23 @@ class YXE:
     @token.setter
     def token(self, value):
         self._token = value
+        # token 变更时清除缓存，下次访问 member 时重新获取
+        self._member = None
+
+    @property
+    def member(self) -> Member:
+        if self._member is None:
+            self._member = self._fetch_member()
+        return self._member
 
     @property
     def headers(self):
-        headers = {
+        return {
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36 MicroMessenger/7.0.20.1781(0x6700143B) NetType/WIFI MiniProgramEnv/Windows WindowsWechat/WMPF WindowsWechat(0x63090b19)XWEB/11159",
             "qianl": "qianl",
-            # 'Iz1QRGdVYXQqXmJ4': "BK1Sh6TzOx0cjvuHu4XdR/SnZSf0LiGgpPKpLH7w8SExq9jucnkaH/2TwZ0qNtMLhdA0gyfEyp7LALXVyFSk8VTXAF/igUNsBmtiQ77RBqzadPG6tp3zriWS66fztK0bwEqhkODwaglNLOCx3ODgqNK+1Hdrq0AJygvQ2b22u5s=",
             "Authorization": f"Bearer {self.token}",
             "Referer": "https://h5.yx2flat.com/",
         }
-        return headers
 
     def get_api_url(self, command: str) -> str:
         if command not in self.API_URLS:
@@ -73,9 +78,6 @@ class YXE:
         return self.API_URLS[command]
 
     def get_balance(self):
-        if self.member is None:
-            self.get_member()
-
         payload = {
             "memberId": self.member.member.id,
             "tenantId": self.member.member.tenantId,
@@ -110,8 +112,7 @@ class YXE:
         )
         resp = response.json()
         if resp.get("code") == 200:
-            data = resp.get("data")
-            return data
+            return resp.get("data")
         logger.error(f"获取账单失败：{resp.get('msg')}")
         return resp
 
@@ -123,11 +124,9 @@ class YXE:
             json=payload,
             headers=self.headers,
         )
-
         resp = response.json()
         if resp.get("code") == 200:
-            data = resp.get("data")
-            return data
+            return resp.get("data")
         logger.error(f"获取已缴账单失败：{resp.get('msg')}")
         return resp
 
@@ -143,7 +142,8 @@ class YXE:
             return True
         logger.error(f"远程开门失败：{resp.get('msg')}")
 
-    def get_member(self):
+    def _fetch_member(self) -> Member:
+        """实际发起请求获取用户信息，供 member 属性内部调用。"""
         response = self.session.get(
             self.get_api_url(command="get_member"), headers=self.headers
         )
@@ -170,7 +170,7 @@ class YXE:
             updateTime=member_data.get("updateTime"),
         )
 
-        member = Member(
+        return Member(
             member=person,
             houseId=house_data.get("houseId"),
             houseNo=house_data.get("houseNo"),
@@ -180,5 +180,7 @@ class YXE:
             freezeMoney=house_data.get("freezeMoney"),
         )
 
-        self.member = member
-        return member
+    def get_member(self) -> Member:
+        """强制刷新并返回用户信息（会清除缓存重新请求）。"""
+        self._member = self._fetch_member()
+        return self._member
