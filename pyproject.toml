@@ -1,6 +1,6 @@
 [project]
 name = "yxe"
-version = "0.1.1"
+version = "0.1.2"
 description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.8"
@@ -9,10 +9,13 @@ license = { text = "MIT" }
 
 dependencies = [
     "loguru",
+    "pydantic>=2.10.6",
     "requests",
 ]
 
-
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
 
 [[tool.uv.index]]
 url = "https://pypi.tuna.tsinghua.edu.cn/simple"
@@ -23,4 +26,5 @@ default = true
 dev = [
     "pandas",
     "python-dotenv",
+    "openpyxl",
 ]

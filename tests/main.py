@@ -61,10 +61,31 @@ def open_door_by_remote():
     yxe.open_door_by_remote()
 
 
+def login():
+    yxe = YXE()
+    phone = input("请输入手机号：")
+    if not phone:
+        print("手机号不能为空")
+        return
+    yxe.send_login_valid_code(phone)
+
+    code = input("请输入验证码：")
+    if not code:
+        print("验证码不能为空")
+        return
+    yxe.login(phone, code)
+
+    print(yxe.token)
+
+
 def test():
     yxe = YXE()
     yxe.token = TOKEN
 
+    import pprint
+
+    pprint.pp(yxe.get_auth_info().model_dump())
+    pprint.pp(yxe.member.model_dump())
     print(yxe.get_balance())
 
 
@@ -77,6 +98,8 @@ def main():
     # open_door_by_remote()
 
     test()
+
+    # login()
 
 
 if __name__ == "__main__":
